@@ -1,0 +1,38 @@
+minimumLimaVersion: 2.0.0
+
+# fedora 44 cloud, it is the same image used by the ci of velarx
+# and used on benchmarks.
+base:
+- template:_images/fedora-44
+
+# we will use a faster build, we don't need more than that.
+cpus: 8
+memory: 8GiB
+disk: 40GiB
+
+# remove containerd, shared folders and so on set by default on lima
+plain: true
+
+provision:
+
+# packages the build needs. python3 just in case.
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    pkgs="gcc make git python3 pkgconf-pkg-config libzstd-devel sqlite-devel openssl-devel rustup"
+    rpm -q $pkgs || dnf -y install --setopt=install_weak_deps=False $pkgs
+
+# instal rustup only. Later inside the vm we install rust following the rust toolchain toml
+- mode: user
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    [ -x "$HOME/.cargo/bin/rustup" ] || rustup-init -y --default-toolchain none
+
+# clone the codebase inside the vm ~/velarx
+- mode: user
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    [ -d "$HOME/velarx" ] || git clone https://github.com/velarx-project/velarx "$HOME/velarx"

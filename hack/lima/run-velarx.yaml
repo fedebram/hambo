@@ -1,0 +1,25 @@
+minimumLimaVersion: 2.0.0
+
+# same image of build-velarx
+base:
+- template:_images/fedora-44
+
+cpus: 1
+memory: 2GiB
+disk: 20GiB
+
+# for now plain true is good... later we can change port forwarding and so on
+plain: true
+
+provision:
+
+# we run velarx as root, so we need only a bunch of deps
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    pkgs="crun catatonit xz bzip2 container-selinux"
+    if ! rpm -q $pkgs; then
+      dnf -y upgrade --refresh crun container-selinux openssl-libs libzstd sqlite-libs
+      dnf -y install --setopt=install_weak_deps=False $pkgs
+    fi
